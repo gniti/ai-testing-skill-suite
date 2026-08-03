@@ -25,8 +25,6 @@ Load this suite when:
 - Classifying a testing need into unit, component, integration, or end-to-end
 - Writing a stack-specific adapter for a language or framework not yet covered
 
-This suite governs testing decisions for any domain. It is not tied to CHG, to Java, or to any single stack.
-
 ---
 
 ## Quick Start
@@ -67,8 +65,7 @@ Follow `adapters/ADAPTER-CHECKLIST.md`. Do not write a new adapter from invented
 ## Design Decisions
 
 - The three core skills contain no file paths, no tool names, and no language-specific syntax.
-- Every stack-specific detail lives in an adapter file. A core skill is never edited to accommodate one stack.
-- A new stack is a new adapter file, never a modification to a core skill.
+- Every stack-specific detail lives in an adapter file; a new stack means a new adapter file, never an edit to a core skill.
 - Every example in this suite is drawn from an actual investigation of a real codebase, not an invented placeholder.
 - This suite does not write skill files, define structural standards, or govern skill versioning. Those disciplines belong to `skill-ecosystem-creator`, the framework used to build this suite.
 

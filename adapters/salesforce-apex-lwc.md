@@ -1,6 +1,6 @@
 # Adapter: Salesforce Apex / Lightning Web Components
 **Adapter ID:** salesforce-apex-lwc
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Part of:** AI Testing Skill Suite
 **Reference Source:** chg-fox-monolith (github.com/chghealthcare/chg-fox-monolith)
 **Status:** Active
@@ -20,9 +20,25 @@ This adapter supplies the stack-specific detail the three core skills need to pr
 | Pure logic ("unit") | `force-app/main/default/classes/*Test.cls` — any test method whose class under test issues no SOQL, DML, or callout | `sf apex run test --tests <ClassName>` (ad hoc), or bundled into the deploy pipeline below |
 | Component | `force-app/main/default/lwc/<componentName>/__tests__/*.test.js` | `npm run test:unit` (`sfdx-lwc-jest`); `npm run test:lwc` scopes to `force-app/main/default/lwc` only |
 | Integration | `force-app/main/default/classes/*Test.cls` — any test method whose class under test issues SOQL, DML, or a callout | Same Apex runner as pure logic; there is no separate command |
-| End-to-end | Not present in this repository | N/A — no Selenium, Provar, Playwright, or Cypress dependency exists in `package.json` or `.github/workflows/`. Do not invent one; flag the gap to the practitioner if end-to-end coverage is requested. |
+| End-to-end | Not present in this repository yet | N/A today. Playwright is the designated tool for when this layer is introduced — see "End-to-End Layer: Introduction Policy" below. Do not invent example paths or commands for it before it actually exists. |
 
 **Stack-specific nuance not present in the reference adapter:** unlike a stack with a distinct tool per layer, every Apex test in this repo — pure-logic or integration — runs through the identical mechanism: `sf project deploy start --test-level RunSpecifiedTests|RunLocalTests|RunAllTestsInOrg` (see `Deployment/deploy.sh`), which is also how `Tools/`-driven CI triggers tests. The layer a given Apex test belongs to is determined entirely by what its test body touches (DML/SOQL/callout vs. none), never by which command runs it. Do not use "which runner invokes this" as a signal when classifying an Apex test's layer in this stack; it is always the same runner.
+
+---
+
+## End-to-End Layer: Introduction Policy
+
+No end-to-end tooling exists in `chg-fox-monolith` today. This section documents intent, not a verified convention — do not treat it as equivalent to the real, evidence-backed rows above, and never fabricate example Playwright code or file paths under "Real Examples From This Codebase" for a layer that doesn't exist yet.
+
+**When to introduce it.** Playwright is the designated tool once a genuine end-to-end candidate exists. Per `03-pyramid-classification.md`, that means a requirement must satisfy all three step-4 conditions at once — spans multiple steps/screens that can't be exercised independently, sits on a business-critical or compliance/revenue path, and no lower layer (pure-logic Apex, LWC component test, or integration-level Apex) can verify it. Run the disqualifier checklist first: most requirements that look like they need browser automation on this stack resolve at the Apex integration layer instead, since so much of this codebase's behavior is already SOQL/DML-backed.
+
+**Where it will live.** Undecided. Two real options exist and the choice hasn't been made:
+- Inside `chg-fox-monolith` itself (e.g. a new `e2e/` folder), matching how the reference adapter's stack keeps Playwright alongside the app it tests.
+- A separate, dedicated e2e repo, since Playwright here would drive a live Salesforce org/sandbox through the browser rather than anything this repo builds — closer to QA automation against a deployed target than to app-repo-local tests.
+
+Decide this when the first real candidate shows up, based on who owns e2e (dev team vs. a separate QA/SDET function) and how CI should gate on it. Do not default to one silently.
+
+**Before writing the first real Playwright test for this stack:** re-run the relevant steps of `ADAPTER-CHECKLIST.md` (directory convention, style convention, one real classification example) against whatever gets built, and replace this section's guidance with real, evidence-backed content — the same way the other three layers in this adapter are documented.
 
 ---
 
@@ -66,6 +82,8 @@ This stack has the documented exception: Salesforce enforces a minimum org-wide 
 - Never mocks an `@salesforce/apex` import without `{ virtual: true }` in an LWC Jest test — the import path does not exist as a real module outside an org.
 - Never classifies an Apex test's layer by which command runs it in this stack; every Apex test runs through the same `sf project deploy` / `sf apex run test` mechanism regardless of layer.
 - Never claims this repository has end-to-end test coverage; no such tooling exists here as of this adapter's writing.
+- Never introduces Playwright, or writes an example against it, until a specific requirement has actually passed all three of Pyramid Classification's step-4 conditions — introducing it "just in case" inverts the pyramid this suite exists to prevent.
+- Never picks a repo location for e2e tests unprompted; that decision is explicitly open (see "Where it will live" above) and belongs to the practitioner.
 
 ---
 
@@ -86,7 +104,8 @@ This stack has the documented exception: Salesforce enforces a minimum org-wide 
 | Trigger | Hands Off To |
 |---------|-------------|
 | Test code is generated for this stack | Return the generated test to the practitioner in the conventions documented above |
-| A testing need would require end-to-end browser coverage | Flag explicitly that no end-to-end tooling exists in this repository; do not silently write an Apex-only substitute and call it end-to-end |
+| A testing need looks like it needs end-to-end browser coverage | Run the disqualifier checklist and lower-layer ladder first; most candidates resolve at unit/component/integration. Only if all three step-4 conditions hold, apply the "End-to-End Layer: Introduction Policy" above — and flag that the repo location for e2e tests is still an open decision. |
+| The first real Playwright test is written for this stack | Re-run the relevant `ADAPTER-CHECKLIST.md` steps and replace the Introduction Policy section with real, evidence-backed conventions |
 | A test is being added solely to satisfy the org-wide coverage percentage | Mark it gate-only per the Value Screening exception above; do not present it as a value-adding test |
 
 ---
@@ -96,3 +115,4 @@ This stack has the documented exception: Salesforce enforces a minimum org-wide 
 | Version | Date | Description |
 |---------|------|-------------|
 | 1.0.0 | 2026-07-16 | Initial creation. Extracted from a real investigation of `chg-fox-monolith`. Test directory conventions for Apex (pure-logic and integration share one runner) and LWC Jest, confirmed absence of an end-to-end layer, four real examples (one shallow-coverage finding backed by a 57-file zero-assertion scan, one rejection, one acceptance, one pyramid-classification misclassification), and confirmation of the Apex org-wide coverage-percentage deployment gate already documented generically in `02-value-screening.md`. |
+| 1.1.0 | 2026-07-31 | Added the "End-to-End Layer: Introduction Policy" section naming Playwright as the designated (not-yet-implemented) e2e tool, gated on Pyramid Classification's unanimous three-condition rule. Re-confirmed Playwright is still absent from `chg-fox-monolith` before writing this. Left the e2e test repo location (same repo vs. dedicated e2e repo) explicitly undecided per practitioner input, rather than assuming one. No real examples added for this layer — none exist yet. |
